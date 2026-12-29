@@ -1,0 +1,33 @@
+[package]
+name = "xgimi-xpr-tool"
+version = "0.1.0"
+edition = "2024"
+description = "XGIMI Aura 3 XPR Tool"
+license = "GPL-2.0-only"
+
+[dependencies]
+adb_client = { version = "4.0.1", default-features = false, features = [
+    "mdns",
+] }
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = [
+    "clock",
+    "std",
+] }
+rand = { version = "0.10", default-features = false, features = ["thread_rng"] }
+rsa = { version = "0.10", default-features = false, features = [
+    "encoding",
+    "getrandom",
+    "pkcs1v15",
+] }
+eframe = { version = "0.38.1", default-features = false, features = [
+    "glow",
+    "default_fonts",
+    "wayland",
+    "x11",
+] }
+egui_logger = "0.14.0"
+log = "0.4"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
