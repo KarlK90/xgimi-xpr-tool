@@ -59,13 +59,14 @@ pub fn list_snapshot_files() -> Vec<PathBuf> {
     entries
 }
 
-pub fn build_snapshot(dev: &Device) -> SnapshotFile {
-    SnapshotFile {
+pub fn build_snapshot(dev: &Device) -> Result<SnapshotFile> {
+    Ok(SnapshotFile {
         created: Local::now().format("%Y-%m-%dT%H:%M:%S").to_string(),
         device_serial: dev.serial().to_string(),
         dlp_xpr_mode: dev.xpr_mode().0,
-        actuator_params: dev.actuator_params().clone(),
-    }
+        // Live registers omit the stored inversion flags.
+        actuator_params: dev.get_actuator_params(false)?,
+    })
 }
 
 pub fn save_snapshot(dev: &Device, path: Option<&Path>) -> Result<PathBuf> {
@@ -78,7 +79,7 @@ pub fn save_snapshot(dev: &Device, path: Option<&Path>) -> Result<PathBuf> {
         fs::create_dir_all(parent)
             .with_context(|| format!("failed to create snapshot directory {}", parent.display()))?;
     }
-    let data = build_snapshot(dev);
+    let data = build_snapshot(dev)?;
     let text = serde_json::to_string_pretty(&data).context("failed to serialize snapshot")?;
     fs::write(&p, text).with_context(|| format!("failed to write {}", p.display()))?;
     Ok(p)
