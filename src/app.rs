@@ -434,10 +434,13 @@ impl XgimiXprApp {
     }
 
     fn show_device_parameters(&mut self, ui: &mut egui::Ui) {
-        let mut enabled = self.device.as_ref().is_some_and(|dev| dev.xpr_mode().0);
-        if ui.checkbox(&mut enabled, "XPR Actuator Enable").changed() {
-            self.apply_enable(enabled);
-        }
+        ui.horizontal(|ui| {
+            let mut enabled = self.device.as_ref().is_some_and(|dev| dev.xpr_mode().0);
+            ui.label("XPR Actuator");
+            if ui.checkbox(&mut enabled, "Enable").changed() {
+                self.apply_enable(enabled);
+            }
+        });
 
         let (
             mut gain,
