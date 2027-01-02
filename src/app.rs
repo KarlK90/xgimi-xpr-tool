@@ -192,6 +192,28 @@ impl XgimiXprApp {
         }
     }
 
+    fn apply_rainbow_reduction_status(&mut self, status: i32) {
+        let Some(dev) = self.device.as_mut() else {
+            log::warn!("not connected");
+            return;
+        };
+        match dev.set_rainbow_reduction_status(status) {
+            Ok(()) => log::info!("Rainbow Reduction Status -> {status}"),
+            Err(e) => log::error!("error: {e}"),
+        }
+    }
+
+    fn apply_rainbow_reduction_level(&mut self, level: i32) {
+        let Some(dev) = self.device.as_mut() else {
+            log::warn!("not connected");
+            return;
+        };
+        match dev.set_rainbow_reduction_level(level) {
+            Ok(()) => log::info!("Rainbow Reduction Level -> {level}"),
+            Err(e) => log::error!("error: {e}"),
+        }
+    }
+
     fn apply_gain(&mut self, ch: usize, value: i64) {
         let Some(dev) = self.device.as_mut() else {
             log::warn!("not connected");
@@ -417,7 +439,14 @@ impl XgimiXprApp {
             self.apply_enable(enabled);
         }
 
-        let (mut gain, mut length, mut b_set_immediately, crc32) = {
+        let (
+            mut gain,
+            mut length,
+            mut b_set_immediately,
+            crc32,
+            mut rainbow_enabled,
+            mut rainbow_level,
+        ) = {
             let Some(dev) = self.device.as_ref() else {
                 return;
             };
@@ -427,11 +456,34 @@ impl XgimiXprApp {
                 [params.a_length, params.c_length],
                 params.b_set_immediately != 0,
                 params.crc32,
+                dev.rainbow_reduction_status() != 0,
+                dev.rainbow_reduction_level(),
             )
         };
         let bit_range = 0..=1;
         let gain_range = 0..=255;
         let length_range = 0..=4000;
+
+        ui.horizontal(|ui| {
+            ui.label("Rainbow Reduction");
+            if ui.checkbox(&mut rainbow_enabled, "Enable").changed() {
+                self.apply_rainbow_reduction_status(i32::from(rainbow_enabled));
+            }
+            ui.separator();
+            ui.label("Level");
+            if ui
+                .add(
+                    egui::DragValue::new(&mut rainbow_level)
+                        .range(1..=3)
+                        .speed(1.0)
+                        .update_while_editing(false),
+                )
+                .changed()
+            {
+                self.apply_rainbow_reduction_level(rainbow_level);
+            }
+        });
+        ui.add_space(8.0);
 
         egui::Grid::new("xpr_parameter_grid")
             .num_columns(4)

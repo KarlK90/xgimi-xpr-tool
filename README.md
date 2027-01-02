@@ -110,6 +110,18 @@ service call xgimi.hardware.gmpf.IDisplayManager/default 170 s16 '<json>'
 
 # getActuatorParam(boolean)
 service call xgimi.hardware.gmpf.IDisplayManager/default 171 i32 (0|1)
+
+# getRainbowReductionStatus()
+service call xgimi.hardware.gmpf.IDisplayManager/default 203
+
+# getRainbowReductionLevel()
+service call xgimi.hardware.gmpf.IDisplayManager/default 204
+
+# setRainbowReductionStatus(int)
+service call xgimi.hardware.gmpf.IDisplayManager/default 205 i32 (0|1)
+
+# setRainbowReductionLevel(int)
+service call xgimi.hardware.gmpf.IDisplayManager/default 206 i32 (1|2|3)
 ```
 
 The functions have the following signature and purpose:
@@ -120,6 +132,10 @@ The functions have the following signature and purpose:
 |          45 | `boolean getDlpXPRMode()`            | Read XPR enable/disable flag                                                     |
 |         170 | `int setActuatorParam(String str)`   | Set actuator parameters from a JSON string                                       |
 |         171 | `String getActuatorParam(boolean z)` | Read actuator parameters. `true` = device registers, `false` = CRI/stored config |
+|         203 | `int getRainbowReductionStatus()`     | Read rainbow reduction status (`0` = off, `1` = on)                              |
+|         204 | `int getRainbowReductionLevel()`      | Read rainbow reduction level (`1`-`3`)                                           |
+|         205 | `boolean setRainbowReductionStatus(int i)` | Set rainbow reduction status (`0` = off, `1` = on)                          |
+|         206 | `boolean setRainbowReductionLevel(int i)`  | Set rainbow reduction level (`1`-`3`)                                       |
 
 ### ActuatorParam JSON format
 

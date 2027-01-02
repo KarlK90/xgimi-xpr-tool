@@ -15,6 +15,10 @@ pub const TX_SET_DLP_XPR_MODE: u32 = 44;
 pub const TX_GET_DLP_XPR_MODE: u32 = 45;
 pub const TX_SET_ACTUATOR_PARAM: u32 = 170;
 pub const TX_GET_ACTUATOR_PARAM: u32 = 171;
+pub const TX_GET_RAINBOW_REDUCTION_STATUS: u32 = 203;
+pub const TX_GET_RAINBOW_REDUCTION_LEVEL: u32 = 204;
+pub const TX_SET_RAINBOW_REDUCTION_STATUS: u32 = 205;
+pub const TX_SET_RAINBOW_REDUCTION_LEVEL: u32 = 206;
 
 static RE_ML_WORDS: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"0x[0-9a-f]+:\s+((?:[0-9a-f]{8}\s+)+)").unwrap());
@@ -61,6 +65,8 @@ pub struct Device {
     address: String,
     xpr_mode: XprMode,
     actuator_params: ActuatorParams,
+    rainbow_reduction_status: i32,
+    rainbow_reduction_level: i32,
 }
 
 impl Device {
@@ -71,6 +77,8 @@ impl Device {
             address,
             xpr_mode: XprMode::default(),
             actuator_params: ActuatorParams::default(),
+            rainbow_reduction_status: 0,
+            rainbow_reduction_level: 1,
         }
     }
 
@@ -173,12 +181,25 @@ impl Device {
         &self.actuator_params
     }
 
-    /// Read the XPR mode and live actuator parameters into the device state.
+    pub fn rainbow_reduction_status(&self) -> i32 {
+        self.rainbow_reduction_status
+    }
+
+    pub fn rainbow_reduction_level(&self) -> i32 {
+        self.rainbow_reduction_level
+    }
+
+    /// Read the XPR mode, actuator parameters, and rainbow reduction settings
+    /// into the device state.
     pub fn refresh_state(&mut self) -> Result<()> {
         let xpr_mode = XprMode(self.get_dlp_xpr_mode()?);
         let actuator_params = self.get_actuator_params(true)?;
+        let rainbow_reduction_status = self.get_rainbow_reduction_status()?;
+        let rainbow_reduction_level = self.get_rainbow_reduction_level()?;
         self.xpr_mode = xpr_mode;
         self.actuator_params = actuator_params;
+        self.rainbow_reduction_status = rainbow_reduction_status;
+        self.rainbow_reduction_level = rainbow_reduction_level;
         Ok(())
     }
 
@@ -238,6 +259,42 @@ impl Device {
 
     pub fn set_b_set_immediately(&mut self, value: bool) -> Result<()> {
         self.update_actuator_params(|params| params.set_b_set_immediately(value))
+    }
+
+    pub fn get_rainbow_reduction_status(&self) -> Result<i32> {
+        let words = self.call_service_words(TX_GET_RAINBOW_REDUCTION_STATUS, &[])?;
+        Ok(words.get(1).copied().unwrap_or(0) as i32)
+    }
+
+    pub fn get_rainbow_reduction_level(&self) -> Result<i32> {
+        let words = self.call_service_words(TX_GET_RAINBOW_REDUCTION_LEVEL, &[])?;
+        Ok(words.get(1).copied().unwrap_or(0) as i32)
+    }
+
+    pub fn set_rainbow_reduction_status(&mut self, status: i32) -> Result<()> {
+        validate_range("Rainbow Reduction Status", i64::from(status), 0, 1)?;
+        let words = self.call_service_words(
+            TX_SET_RAINBOW_REDUCTION_STATUS,
+            &[format!("i32 {status}")],
+        )?;
+        if words.get(1).copied().unwrap_or(0) == 0 {
+            bail!("setRainbowReductionStatus returned 0");
+        }
+        self.rainbow_reduction_status = status;
+        Ok(())
+    }
+
+    pub fn set_rainbow_reduction_level(&mut self, level: i32) -> Result<()> {
+        validate_range("Rainbow Reduction Level", i64::from(level), 1, 3)?;
+        let words = self.call_service_words(
+            TX_SET_RAINBOW_REDUCTION_LEVEL,
+            &[format!("i32 {level}")],
+        )?;
+        if words.get(1).copied().unwrap_or(0) == 0 {
+            bail!("setRainbowReductionLevel returned 0");
+        }
+        self.rainbow_reduction_level = level;
+        Ok(())
     }
 
     fn get_dlp_xpr_mode(&self) -> Result<bool> {
